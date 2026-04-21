@@ -7,16 +7,27 @@
 #   source lab1_vivado.tcl
 # ===========================================================================
 
-# Create project
+# Create project (no board file needed — just the part)
 create_project lab1 ./lab1_vivado -part xc7z020clg400-1
-set_property board_part digilentinc.com:zybo-z7-20:part0:1.2 [current_project]
 
 # Create block design
 create_bd_design "design_1"
 
-# Add Zynq PS
+# Add Zynq PS and configure for Zybo Z7-20 manually
 create_bd_cell -type ip -vlnv xilinx.com:ip:processing_system7:5.5 processing_system7_0
-apply_bd_automation -rule xilinx.com:bd_rule:processing_system7 -config {make_external "FIXED_IO, DDR" apply_board_preset "1"} [get_bd_cells processing_system7_0]
+set_property -dict [list \
+    CONFIG.PCW_UART1_PERIPHERAL_ENABLE {1} \
+    CONFIG.PCW_UART1_UART1_IO {MIO 48 .. 49} \
+    CONFIG.PCW_FPGA0_PERIPHERAL_FREQMHZ {100} \
+    CONFIG.PCW_EN_CLK0_PORT {1} \
+    CONFIG.PCW_USE_M_AXI_GP0 {1} \
+    CONFIG.PCW_USE_FABRIC_INTERRUPT {0} \
+    CONFIG.PCW_UIPARAM_DDR_PARTNO {MT41K256M16 RE-125} \
+    CONFIG.PCW_UIPARAM_DDR_ENABLE {1} \
+] [get_bd_cells processing_system7_0]
+
+# Create external DDR and FIXED_IO ports
+apply_bd_automation -rule xilinx.com:bd_rule:processing_system7 -config {make_external "FIXED_IO, DDR" } [get_bd_cells processing_system7_0]
 
 # Add Processor System Reset
 create_bd_cell -type ip -vlnv xilinx.com:ip:proc_sys_reset:5.0 proc_sys_reset_0

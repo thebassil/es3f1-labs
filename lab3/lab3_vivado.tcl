@@ -11,9 +11,8 @@
 
 set script_dir [file normalize [file dirname [info script]]]
 
-# Create project
+# Create project (no board file needed)
 create_project lab3 ./lab3_vivado -part xc7z020clg400-1
-set_property board_part digilentinc.com:zybo-z7-20:part0:1.2 [current_project]
 
 # Add HLS IP repository
 set_property ip_repo_paths [list "$script_dir/ip_repo"] [current_project]
@@ -31,14 +30,20 @@ create_bd_cell -type ip -vlnv xilinx.com:ip:axis_data_fifo:2.0 axis_data_fifo_0
 create_bd_cell -type ip -vlnv xilinx.com:ip:axis_data_fifo:2.0 axis_data_fifo_1
 create_bd_cell -type ip -vlnv xilinx.com:hls:array_mult:1.0 array_mult_0
 
-# Configure Zynq PS
-apply_bd_automation -rule xilinx.com:bd_rule:processing_system7 -config {make_external "FIXED_IO, DDR" apply_board_preset "1"} [get_bd_cells processing_system7_0]
+# Configure Zynq PS manually (no board preset)
+apply_bd_automation -rule xilinx.com:bd_rule:processing_system7 -config {make_external "FIXED_IO, DDR" } [get_bd_cells processing_system7_0]
 
-# Enable fabric interrupts and HP0
 set_property -dict [list \
+    CONFIG.PCW_UART1_PERIPHERAL_ENABLE {1} \
+    CONFIG.PCW_UART1_UART1_IO {MIO 48 .. 49} \
+    CONFIG.PCW_FPGA0_PERIPHERAL_FREQMHZ {100} \
+    CONFIG.PCW_EN_CLK0_PORT {1} \
+    CONFIG.PCW_USE_M_AXI_GP0 {1} \
     CONFIG.PCW_USE_FABRIC_INTERRUPT {1} \
     CONFIG.PCW_IRQ_F2P_INTR {1} \
     CONFIG.PCW_USE_S_AXI_HP0 {1} \
+    CONFIG.PCW_UIPARAM_DDR_PARTNO {MT41K256M16 RE-125} \
+    CONFIG.PCW_UIPARAM_DDR_ENABLE {1} \
 ] [get_bd_cells processing_system7_0]
 
 # Configure DMA — disable scatter gather
